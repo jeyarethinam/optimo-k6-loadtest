@@ -91,6 +91,11 @@ function formatDateTime(d) {
   return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
 }
 
+function formatDateTimeUtc(d) {
+  const dt = d instanceof Date ? d : new Date(d);
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())} ${pad2(dt.getUTCHours())}:${pad2(dt.getUTCMinutes())}:${pad2(dt.getUTCSeconds())} UTC`;
+}
+
 function formatRunId(d) {
   const dt = d instanceof Date ? d : new Date(d);
   return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}_${pad2(dt.getHours())}${pad2(dt.getMinutes())}${pad2(dt.getSeconds())}`;
@@ -455,6 +460,8 @@ export function buildCustomReport(data, opts) {
     <div class="meta-item"><b>Environment / mode</b> ${envLine} / ${escapeHtml(mode)}</div>
     <div class="meta-item"><b>Test start</b> ${formatDateTime(testStart)}</div>
     <div class="meta-item"><b>Test end</b> ${formatDateTime(testEnd)}</div>
+    <div class="meta-item"><b>Test start (UTC)</b> ${formatDateTimeUtc(testStart)}</div>
+    <div class="meta-item"><b>Test end (UTC)</b> ${formatDateTimeUtc(testEnd)}</div>
     <div class="meta-item"><b>Total duration</b> ${formatDuration(testDurationMs)}</div>
   </div>
   <div class="cards">

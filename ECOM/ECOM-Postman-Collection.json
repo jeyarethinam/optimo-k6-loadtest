@@ -2,27 +2,61 @@
   "info": {
     "_postman_id": "ecom-optimo-k6-loadtest",
     "name": "ECOM Optimo Load Test API",
-    "description": "All endpoints used by the ECOM k6 load test (`ECOM/endpoints/*`).\n\n**Confirmed ecom flow:** Package Select → Create Booking (with package with Stock allocated) in one POST.\n\n**Setup:** Run **Login** first. The test script saves `token` to collection variables. Use `{{base_url}}` to switch environments.",
+    "description": "Requests used by the ECOM k6 flow (`ECOM/script.js` and `ECOM/endpoints/*`).\n\nRun the **ECOM flow** folder top to bottom in the Collection Runner. Login stores `token`. Later steps store `contactId`, `clientId`, `packageId`, session dates, `bookingId`, `paymentTermDetailId`, `confirmedStatusId`, `invoiceId`, `totalAmount`, `templateId`, and `emailId`.\n\nDefault host is the load-test API from `ECOM/data.js`. Package pool matches Package Select (Prod Clone NEW): 9072–9076.\n\n**010 Find Priority Access Booking** is in the k6 code but skipped unless `SKIP_FIND_PRIORITY_ACCESS_BOOKING=0`. **Add Package** and **Payment Schedule** exist in the endpoint files and are not called by the current runner.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "base_url", "value": "https://optimodevv5-apis-a2a8g7ehdma3h0df.eastus-01.azurewebsites.net/restapi" },
+    { "key": "base_url", "value": "https://onlocation-la2028-loadtest-api-d9eah5euanaqcecz.eastus2-01.azurewebsites.net/restapi" },
     { "key": "token", "value": "" },
     { "key": "username", "value": "optimo" },
     { "key": "password", "value": "12345" },
     { "key": "contactId", "value": "" },
     { "key": "clientId", "value": "" },
-    { "key": "bookingId", "value": "" },
-    { "key": "packageId", "value": "7663" },
+    { "key": "contactEmail", "value": "" },
+    { "key": "clientEmail", "value": "" },
+    { "key": "uniqueKey", "value": "" },
+    { "key": "clientName", "value": "" },
+    { "key": "phoneValue", "value": "" },
+    { "key": "city", "value": "" },
+    { "key": "address1", "value": "" },
+    { "key": "postCode", "value": "" },
+    { "key": "dateRegistered", "value": "" },
+    { "key": "clientCategoryId", "value": "" },
+    { "key": "clientTypeId", "value": "" },
+    { "key": "titleId", "value": "" },
+    { "key": "officeEmailId", "value": "" },
+    { "key": "personalEmailId", "value": "" },
+    { "key": "mobileId", "value": "" },
+    { "key": "homePhoneId", "value": "" },
+    { "key": "emailTypeId", "value": "" },
+    { "key": "phoneTypeId", "value": "" },
+    { "key": "countryId", "value": "" },
+    { "key": "accountManagerId", "value": "2" },
+    { "key": "packageIds", "value": "9072,9073,9074,9075,9076" },
+    { "key": "packageId", "value": "9072" },
     { "key": "packageStartDate", "value": "2028-07-04T08:00:00" },
     { "key": "packageEndDate", "value": "2028-07-04T17:00:00" },
-    { "key": "paymentTermId", "value": "19" },
+    { "key": "salesChannelId", "value": "1" },
+    { "key": "priceConcessionId", "value": "8" },
+    { "key": "bookingStatusId", "value": "74" },
+    { "key": "poReference", "value": "LT-Optimo-postman" },
+    { "key": "bookingId", "value": "" },
     { "key": "paymentTermDetailId", "value": "" },
+    { "key": "confirmedStatusId", "value": "60" },
     { "key": "invoiceId", "value": "" },
-    { "key": "emailId", "value": "" },
+    { "key": "totalAmount", "value": "0" },
     { "key": "templateId", "value": "" },
-    { "key": "contactEmail", "value": "loadtest_contact_example@example.com" },
-    { "key": "salesChannelId", "value": "1" }
+    { "key": "emailId", "value": "" },
+    { "key": "creditCardTypeId", "value": "2" },
+    { "key": "creditCardType", "value": "Mastercard" },
+    { "key": "last4Digits", "value": "1111" },
+    { "key": "transactionNumber", "value": "" },
+    { "key": "authorisationCode", "value": "" },
+    { "key": "paymentDate", "value": "" },
+    { "key": "paymentRef", "value": "" },
+    { "key": "updateAddressId", "value": "4561" },
+    { "key": "updateClientTypeId", "value": "1" },
+    { "key": "updateClientCategoryId", "value": "5" }
   ],
   "auth": {
     "type": "apikey",
@@ -34,14 +68,16 @@
   },
   "item": [
     {
-      "name": "Auth",
+      "name": "ECOM flow",
+      "description": "Same order as ECOM/script.js. Repeated GETs in k6 (Booking Select, Get Booking Full Details, Get Contact With Invoice Address) are one request each.",
       "item": [
         {
-          "name": "Login",
+          "name": "001 Login",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
                   "const token = body?.meta?.token;",
@@ -51,8 +87,7 @@
                   "} else {",
                   "    pm.test('Token received', () => pm.expect.fail('No token in response meta'));",
                   "}"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -68,73 +103,175 @@
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{base_url}}/api/v4.1/users/login?fields=token",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v4.1", "users", "login"],
-              "query": [{ "key": "fields", "value": "token" }]
-            },
-            "description": "Authenticate and store token in collection variable."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Customers",
-      "item": [
-        {
-          "name": "Client Categories",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/customers/client-categories"
+            "url": "{{base_url}}/api/v4.1/users/login?fields=token",
+            "description": "POST /api/v4.1/users/login?fields=token. Saves meta.token."
           }
         },
         {
-          "name": "Client Types",
+          "name": "002 Client Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json()?.data || [];",
+                  "const active = data.find((x) => x?.attributes?.active === true) || data[0];",
+                  "if (active?.id) pm.collectionVariables.set('clientCategoryId', String(active.id));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/customers/client-categories",
+            "description": "Saves the first active client category id."
+          }
+        },
+        {
+          "name": "003 Client Type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.response.json()?.data?.[0]?.id;",
+                  "if (id) pm.collectionVariables.set('clientTypeId', String(id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
             "url": "{{base_url}}/api/V4.1/customers/client-types"
           }
         },
         {
-          "name": "Titles",
+          "name": "004 Client Title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json()?.data || [];",
+                  "const title = data.find((t) => String(t?.attributes?.name || '').trim() !== '') || data[0];",
+                  "if (title?.id) pm.collectionVariables.set('titleId', String(title.id));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
             "url": "{{base_url}}/api/V4.1/customers/titles"
           }
         },
         {
-          "name": "Communication Types",
+          "name": "005 Communication Types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json()?.data || [];",
+                  "const find = (name) => data.find((x) => x?.attributes?.name === name)?.id;",
+                  "const office = find('Office Email');",
+                  "const personal = find('Personal Email');",
+                  "const mobile = find('Mobile');",
+                  "const home = find('Home Phone');",
+                  "if (office) pm.collectionVariables.set('officeEmailId', String(office));",
+                  "if (personal) pm.collectionVariables.set('personalEmailId', String(personal));",
+                  "if (mobile) pm.collectionVariables.set('mobileId', String(mobile));",
+                  "if (home) pm.collectionVariables.set('homePhoneId', String(home));",
+                  "const emailType = personal || office;",
+                  "const phoneType = mobile || home;",
+                  "if (emailType) pm.collectionVariables.set('emailTypeId', String(emailType));",
+                  "if (phoneType) pm.collectionVariables.set('phoneTypeId', String(phoneType));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
             "url": "{{base_url}}/api/V4.1/customers/communication-types"
           }
         },
         {
-          "name": "Countries",
+          "name": "006 Country",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = (pm.response.json()?.data || []).filter((x) => x?.attributes?.name);",
+                  "const pick = data[Math.floor(Math.random() * data.length)] || data[0];",
+                  "if (pick?.id) pm.collectionVariables.set('countryId', String(pick.id));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
             "url": "{{base_url}}/api/V4.1/customers/countries"
           }
         },
         {
-          "name": "Create Client",
+          "name": "007 Create Client",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const uniqueTs = Date.now();",
+                  "const uniqueKey = uniqueTs.toString(36) + '_pm_' + Math.floor(Math.random() * 1e4);",
+                  "pm.collectionVariables.set('uniqueKey', uniqueKey);",
+                  "pm.collectionVariables.set('clientName', 'Load ' + uniqueKey);",
+                  "pm.collectionVariables.set('clientEmail', 'loadtest_client_' + uniqueKey + '@example.com');",
+                  "pm.collectionVariables.set('contactEmail', 'loadtest_contact_' + uniqueKey + '@example.com');",
+                  "const phoneTail = 1000 + (uniqueTs % 9000);",
+                  "pm.collectionVariables.set('phoneValue', '+380 99 601 ' + phoneTail);",
+                  "const city = 'Lviv_' + (uniqueTs % 1000);",
+                  "pm.collectionVariables.set('city', city);",
+                  "pm.collectionVariables.set('address1', city + ' city');",
+                  "pm.collectionVariables.set('postCode', String(10000 + (uniqueTs % 90000)));",
+                  "pm.collectionVariables.set('dateRegistered', new Date().toISOString());"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
-                  "if (body?.data?.id) pm.collectionVariables.set('clientId', body.data.id);",
+                  "const body = pm.response.json() || {};",
+                  "if (body?.data?.id) pm.collectionVariables.set('clientId', String(body.data.id));",
                   "const contactId = body?.data?.relationships?.contacts?.data?.[0]?.id;",
-                  "if (contactId) pm.collectionVariables.set('contactId', contactId);"
-                ],
-                "type": "text/javascript"
+                  "if (contactId) pm.collectionVariables.set('contactId', String(contactId));"
+                ]
               }
             }
           ],
@@ -146,44 +283,265 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"data\": {\n    \"type\": \"CorporateClient\",\n    \"tid\": \"-1\",\n    \"attributes\": {\n      \"Active\": true,\n      \"ClientName\": \"Load Test Client\",\n      \"ClientCategoryId\": \"5\",\n      \"ClientTypeId\": \"1\",\n      \"DateRegistered\": \"2026-05-21T00:00:00.000Z\",\n      \"FirstName\": \"Load\",\n      \"LastName\": \"TestUser\"\n    },\n    \"relationships\": {\n      \"accountManager\": { \"data\": { \"id\": \"2\", \"type\": \"user\" } },\n      \"address\": { \"data\": { \"id\": \"-1\", \"type\": \"Address\" } },\n      \"communicationMethods\": {\n        \"data\": [\n          { \"id\": \"-1\", \"type\": \"CommunicationMethod\" },\n          { \"id\": \"-2\", \"type\": \"CommunicationMethod\" }\n        ]\n      },\n      \"contacts\": { \"data\": [{ \"id\": \"-1\", \"type\": \"Contact\" }] }\n    }\n  },\n  \"included\": [\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-1\",\n      \"attributes\": { \"communicationTypeID\": \"3\", \"value\": \"+380 99 601 1234\" }\n    },\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-2\",\n      \"attributes\": { \"communicationTypeID\": \"6\", \"value\": \"loadtest_client@example.com\" }\n    },\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-3\",\n      \"attributes\": { \"communicationTypeID\": \"3\", \"value\": \"+380 99 601 1234\" }\n    },\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-4\",\n      \"attributes\": { \"communicationTypeID\": \"6\", \"value\": \"{{contactEmail}}\" }\n    },\n    {\n      \"type\": \"Address\",\n      \"id\": \"-1\",\n      \"attributes\": {\n        \"city\": \"Los Angeles\",\n        \"county\": \"\",\n        \"Address1\": \"123 Test St\",\n        \"PostCode\": \"90001\",\n        \"countryId\": \"1\"\n      }\n    },\n    {\n      \"type\": \"Contact\",\n      \"id\": \"-1\",\n      \"attributes\": {\n        \"Active\": true,\n        \"DateRegistered\": \"2026-05-21T00:00:00.000Z\",\n        \"FirstName\": \"Load\",\n        \"isSameAsClientAddress\": true,\n        \"DecisionMaker\": false,\n        \"LastName\": \"TestUser\"\n      },\n      \"relationships\": {\n        \"communicationMethods\": {\n          \"data\": [\n            { \"id\": \"-3\", \"type\": \"CommunicationMethod\" },\n            { \"id\": \"-4\", \"type\": \"CommunicationMethod\" }\n          ]\n        }\n      }\n    }\n  ]\n}",
+              "raw": "{\n  \"data\": {\n    \"type\": \"CorporateClient\",\n    \"tid\": \"-1\",\n    \"attributes\": {\n      \"Active\": true,\n      \"ClientName\": \"{{clientName}}\",\n      \"ClientCategoryId\": \"{{clientCategoryId}}\",\n      \"ClientTypeId\": \"{{clientTypeId}}\",\n      \"DateRegistered\": \"{{dateRegistered}}\",\n      \"FirstName\": \"Load\",\n      \"LastName\": \"{{uniqueKey}}\"\n    },\n    \"relationships\": {\n      \"accountManager\": { \"data\": { \"id\": \"{{accountManagerId}}\", \"type\": \"user\" } },\n      \"address\": { \"data\": { \"id\": \"-1\", \"type\": \"Address\" } },\n      \"communicationMethods\": {\n        \"data\": [\n          { \"id\": \"-1\", \"type\": \"CommunicationMethod\" },\n          { \"id\": \"-2\", \"type\": \"CommunicationMethod\" }\n        ]\n      },\n      \"contacts\": { \"data\": [{ \"id\": \"-1\", \"type\": \"Contact\" }] }\n    }\n  },\n  \"included\": [\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-1\",\n      \"attributes\": { \"communicationTypeID\": \"{{phoneTypeId}}\", \"value\": \"{{phoneValue}}\" }\n    },\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-2\",\n      \"attributes\": { \"communicationTypeID\": \"{{emailTypeId}}\", \"value\": \"{{clientEmail}}\" }\n    },\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-3\",\n      \"attributes\": { \"communicationTypeID\": \"{{phoneTypeId}}\", \"value\": \"{{phoneValue}}\" }\n    },\n    {\n      \"type\": \"CommunicationMethod\",\n      \"id\": \"-4\",\n      \"attributes\": { \"communicationTypeID\": \"{{emailTypeId}}\", \"value\": \"{{contactEmail}}\" }\n    },\n    {\n      \"type\": \"Address\",\n      \"id\": \"-1\",\n      \"attributes\": {\n        \"city\": \"{{city}}\",\n        \"county\": \"\",\n        \"Address1\": \"{{address1}}\",\n        \"PostCode\": \"{{postCode}}\",\n        \"countryId\": \"{{countryId}}\"\n      }\n    },\n    {\n      \"type\": \"Contact\",\n      \"id\": \"-1\",\n      \"attributes\": {\n        \"Active\": true,\n        \"DateRegistered\": \"{{dateRegistered}}\",\n        \"FirstName\": \"Load\",\n        \"isSameAsClientAddress\": true,\n        \"DecisionMaker\": false,\n        \"LastName\": \"{{uniqueKey}}\"\n      },\n      \"relationships\": {\n        \"communicationMethods\": {\n          \"data\": [\n            { \"id\": \"-3\", \"type\": \"CommunicationMethod\" },\n            { \"id\": \"-4\", \"type\": \"CommunicationMethod\" }\n          ]\n        }\n      }\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{base_url}}/api/V4.1/customers/clients",
-            "description": "Update communicationTypeID and countryId from lookup endpoints before running."
+            "description": "POST /api/V4.1/customers/clients. Pre-request builds a unique client and contact email, matching createClient()."
           }
         },
         {
-          "name": "Get Contact (communicationMethods)",
+          "name": "008 Get Contact",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/customers/contacts/{{contactId}}?include=communicationMethods"
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/customers/contacts/{{contactId}}?=&include=communicationMethods",
+            "description": "Same query string as getCustomer() in booking.js."
           }
         },
         {
-          "name": "Search Contact By Email",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/V4.1/customers/contacts?filters.emailAddress={{contactEmail}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "V4.1", "customers", "contacts"],
-              "query": [{ "key": "filters.emailAddress", "value": "{{contactEmail}}" }]
+          "name": "009 Search Contact By Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json() || {};",
+                  "const row = Array.isArray(body.data) ? body.data[0] : body.data;",
+                  "if (row?.id) pm.collectionVariables.set('contactId', String(row.id));",
+                  "const clientId = row?.relationships?.client?.data?.id;",
+                  "if (clientId) pm.collectionVariables.set('clientId', String(clientId));"
+                ]
+              }
             }
-          }
-        },
-        {
-          "name": "Get Contact (invoiceAddress)",
+          ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/customers/contacts/{{contactId}}?include=invoiceAddress"
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/customers/contacts?filters.emailAddress={{contactEmail}}"
           }
         },
         {
-          "name": "Update Client",
+          "name": "010 Find Priority Access Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json() || {};",
+                  "const row = Array.isArray(body.data) ? body.data[0] : body.data;",
+                  "if (row?.id) pm.collectionVariables.set('bookingId', String(row.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings?include=bookingPackages,paymentTerm,invoices,contact&filters.contactEmailAddress={{contactEmail}}&filters.bookingStatusId=81&page.size=1&page.number=1&sort=-1",
+            "description": "Present in k6, skipped by default (SKIP_FIND_PRIORITY_ACCESS_BOOKING=1). Same URL as Search Booking By Email."
+          }
+        },
+        {
+          "name": "011 Package Select",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = String(pm.collectionVariables.get('packageIds') || '9072').split(',').map((s) => s.trim()).filter(Boolean);",
+                  "const pick = ids[Math.floor(Math.random() * ids.length)];",
+                  "if (pick) pm.collectionVariables.set('packageId', pick);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json() || {};",
+                  "if (body?.data?.id) pm.collectionVariables.set('packageId', String(body.data.id));",
+                  "const included = Array.isArray(body.included) ? body.included : [];",
+                  "const sess = included.find((x) => String(x?.type || '').toLowerCase() === 'packagesession');",
+                  "if (sess?.attributes?.startTime) pm.collectionVariables.set('packageStartDate', sess.attributes.startTime);",
+                  "if (sess?.attributes?.endTime) pm.collectionVariables.set('packageEndDate', sess.attributes.endTime);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/products/packages/{{packageId}}?include=PublicPackage.PackageSessions",
+            "description": "Picks a random id from packageIds (9072–9076) and saves session start/end."
+          }
+        },
+        {
+          "name": "012 Create Booking (with package with Stock allocated)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('poReference', 'LT-Optimo-postman-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json() || {};",
+                  "if (body?.data?.id) pm.collectionVariables.set('bookingId', String(body.data.id));",
+                  "const contactId = body?.data?.relationships?.contact?.data?.id;",
+                  "if (contactId) pm.collectionVariables.set('contactId', String(contactId));",
+                  "let paymentTermDetailId = null;",
+                  "for (const item of body.included || []) {",
+                  "    if (String(item?.type || '').toLowerCase() === 'paymentterm') {",
+                  "        paymentTermDetailId = item?.relationships?.paymentTermDetails?.data?.[0]?.id || null;",
+                  "        if (paymentTermDetailId) break;",
+                  "    }",
+                  "}",
+                  "if (paymentTermDetailId) pm.collectionVariables.set('paymentTermDetailId', String(paymentTermDetailId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"type\": \"Booking\",\n    \"attributes\": {\n      \"salesChannelId\": {{salesChannelId}},\n      \"alternativeBookingRef\": \"\",\n      \"externalBookingId\": \"\",\n      \"poReference\": \"{{poReference}}\"\n    },\n    \"relationships\": {\n      \"priceConcession\": { \"data\": { \"id\": \"{{priceConcessionId}}\", \"type\": \"priceConcession\" } },\n      \"bookingPackages\": { \"data\": [{ \"id\": \"-1\", \"type\": \"bookingPackage\" }] },\n      \"bookingStatus\": { \"data\": { \"id\": \"{{bookingStatusId}}\", \"type\": \"bookingStatus\" } },\n      \"contact\": { \"data\": { \"id\": \"{{contactId}}\", \"type\": \"contact\" } }\n    }\n  },\n  \"included\": [\n    {\n      \"type\": \"bookingPackage\",\n      \"id\": \"-1\",\n      \"attributes\": {\n        \"quantity\": 1,\n        \"startDate\": \"{{packageStartDate}}\",\n        \"endDate\": \"{{packageEndDate}}\"\n      },\n      \"relationships\": {\n        \"package\": { \"data\": { \"id\": \"{{packageId}}\", \"type\": \"PublicPackage\" } }\n      }\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/v4.1/bookings",
+            "description": "POST /api/v4.1/bookings. Package and stock allocation in one call. salesChannelId 1, priceConcession 8, booking status 74."
+          }
+        },
+        {
+          "name": "013 Search Booking By Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json() || {};",
+                  "const row = Array.isArray(body.data) ? body.data[0] : body.data;",
+                  "if (row?.id) pm.collectionVariables.set('bookingId', String(row.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings?include=bookingPackages,paymentTerm,invoices,contact&filters.contactEmailAddress={{contactEmail}}&filters.bookingStatusId=81&page.size=1&page.number=1&sort=-1",
+            "description": "Only replaces bookingId when a row is returned. Status filter is 81, so a newly created status-74 booking may not match."
+          }
+        },
+        {
+          "name": "014 Booking Select",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}?include=bookingPackages,package",
+            "description": "k6 calls this twice (BookingSelectA and BookingSelectB). One request here."
+          }
+        },
+        {
+          "name": "015 Get Booking Full Details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json() || {};",
+                  "const contactId = body?.data?.relationships?.contact?.data?.id;",
+                  "if (contactId) pm.collectionVariables.set('contactId', String(contactId));",
+                  "const clientId = body?.data?.relationships?.client?.data?.id;",
+                  "if (clientId) pm.collectionVariables.set('clientId', String(clientId));",
+                  "const invoiceId = body?.data?.relationships?.invoices?.data?.[0]?.id;",
+                  "if (invoiceId) pm.collectionVariables.set('invoiceId', String(invoiceId));",
+                  "let paymentTermDetailId = null;",
+                  "for (const item of body.included || []) {",
+                  "    if (String(item?.type || '').toLowerCase() === 'paymentterm') {",
+                  "        paymentTermDetailId = item?.relationships?.paymentTermDetails?.data?.[0]?.id || null;",
+                  "        if (paymentTermDetailId) break;",
+                  "    }",
+                  "}",
+                  "if (paymentTermDetailId) pm.collectionVariables.set('paymentTermDetailId', String(paymentTermDetailId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}?include=bookingPackages,paymentTerm,invoices,contact",
+            "description": "k6 calls this several times through the flow. Saves paymentTermDetailId, contactId, clientId, and invoiceId when present."
+          }
+        },
+        {
+          "name": "016 Get Contact With Invoice Address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json() || {};",
+                  "if (body?.data?.id) pm.collectionVariables.set('contactId', String(body.data.id));",
+                  "const clientId = body?.data?.relationships?.client?.data?.id;",
+                  "if (clientId) pm.collectionVariables.set('clientId', String(clientId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/customers/contacts/{{contactId}}?include=invoiceAddress",
+            "description": "k6 calls this three times. One request here."
+          }
+        },
+        {
+          "name": "017 Update Client",
           "request": {
             "method": "PATCH",
             "header": [
@@ -192,145 +550,26 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"data\": {\n    \"relationships\": {\n      \"accountManager\": { \"data\": { \"id\": \"2\", \"type\": \"user\" } },\n      \"address\": { \"data\": { \"id\": \"4561\", \"type\": \"address\" } }\n    },\n    \"attributes\": { \"ClientTypeId\": \"1\", \"ClientCategoryId\": \"5\" },\n    \"id\": \"{{clientId}}\",\n    \"type\": \"corporateClient\"\n  }\n}",
+              "raw": "{\n  \"data\": {\n    \"relationships\": {\n      \"accountManager\": { \"data\": { \"id\": \"{{accountManagerId}}\", \"type\": \"user\" } },\n      \"address\": { \"data\": { \"id\": \"{{updateAddressId}}\", \"type\": \"address\" } }\n    },\n    \"attributes\": {\n      \"ClientTypeId\": \"{{updateClientTypeId}}\",\n      \"ClientCategoryId\": \"{{updateClientCategoryId}}\"\n    },\n    \"id\": \"{{clientId}}\",\n    \"type\": \"corporateClient\"\n  }\n}",
               "options": { "raw": { "language": "json" } }
             },
-            "url": "{{base_url}}/api/V4.1/customers/client/{{clientId}}"
+            "url": "{{base_url}}/api/V4.1/customers/client/{{clientId}}",
+            "description": "PATCH body matches updateClient(): account manager 2, address 4561, client type 1, category 5."
           }
-        }
-      ]
-    },
-    {
-      "name": "Bookings",
-      "item": [
+        },
         {
-          "name": "Create Booking (with package with Stock allocated)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const body = pm.response.json();",
-                  "if (body?.data?.id) pm.collectionVariables.set('bookingId', body.data.id);"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "018 Get Booking Items",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Accept", "value": "application/json" }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"data\": {\n    \"type\": \"Booking\",\n    \"attributes\": {\n      \"salesChannelId\": {{salesChannelId}},\n      \"alternativeBookingRef\": \"\",\n      \"externalBookingId\": \"\"\n    },\n    \"relationships\": {\n      \"priceConcession\": { \"data\": { \"id\": \"8\", \"type\": \"priceConcession\" } },\n      \"bookingPackages\": { \"data\": [{ \"id\": \"-1\", \"type\": \"bookingPackage\" }] },\n      \"contact\": { \"data\": { \"id\": \"{{contactId}}\", \"type\": \"contact\" } }\n    }\n  },\n  \"included\": [\n    {\n      \"type\": \"bookingPackage\",\n      \"id\": \"-1\",\n      \"attributes\": {\n        \"quantity\": 1,\n        \"startDate\": \"{{packageStartDate}}\",\n        \"endDate\": \"{{packageEndDate}}\"\n      },\n      \"relationships\": {\n        \"package\": { \"data\": { \"id\": \"{{packageId}}\", \"type\": \"PublicPackage\" } }\n      }\n    }\n  ]\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": "{{base_url}}/api/v4.1/bookings",
-            "description": "Ecom confirmed booking: package + stock allocation in one POST. Run Package Select first for session dates."
-          }
-        },
-        {
-          "name": "Booking Select",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}?include=bookingPackages,package"
-          }
-        },
-        {
-          "name": "Get Booking Full Details",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}?include=bookingPackages,paymentTerm,invoices,contact"
-          }
-        },
-        {
-          "name": "Get Booking Items",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}?include=bookingItems"
           }
         },
         {
-          "name": "Search Booking By Email",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/V4.1/bookings?include=bookingPackages,paymentTerm,invoices,contact&filters.contactEmailAddress={{contactEmail}}&filters.bookingStatusId=81&page.size=1&page.number=1&sort=-1",
-              "host": ["{{base_url}}"],
-              "path": ["api", "V4.1", "bookings"],
-              "query": [
-                { "key": "include", "value": "bookingPackages,paymentTerm,invoices,contact" },
-                { "key": "filters.contactEmailAddress", "value": "{{contactEmail}}" },
-                { "key": "filters.bookingStatusId", "value": "81" },
-                { "key": "page.size", "value": "1" },
-                { "key": "page.number", "value": "1" },
-                { "key": "sort", "value": "-1" }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Find Priority Access Booking",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/V4.1/bookings?include=bookingPackages,paymentTerm,invoices,contact&filters.contactEmailAddress={{contactEmail}}&filters.bookingStatusId=81&page.size=1&page.number=1&sort=-1",
-              "host": ["{{base_url}}"],
-              "path": ["api", "V4.1", "bookings"],
-              "query": [
-                { "key": "include", "value": "bookingPackages,paymentTerm,invoices,contact" },
-                { "key": "filters.contactEmailAddress", "value": "{{contactEmail}}" },
-                { "key": "filters.bookingStatusId", "value": "81" },
-                { "key": "page.size", "value": "1" },
-                { "key": "page.number", "value": "1" },
-                { "key": "sort", "value": "-1" }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Booking Status List",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/V4.1/bookings/booking-statuses?filters.bookingStatusName=confirmed&page.number=1&page.size=10",
-              "host": ["{{base_url}}"],
-              "path": ["api", "V4.1", "bookings", "booking-statuses"],
-              "query": [
-                { "key": "filters.bookingStatusName", "value": "confirmed" },
-                { "key": "page.number", "value": "1" },
-                { "key": "page.size", "value": "10" }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Add Package",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"data\": {\n    \"relationships\": {\n      \"bookingPackages\": { \"data\": [{ \"id\": \"-1\", \"type\": \"BookingPackage\" }] }\n    },\n    \"id\": \"{{bookingId}}\",\n    \"type\": \"booking\"\n  },\n  \"included\": [\n    {\n      \"relationships\": {\n        \"Package\": { \"data\": { \"id\": \"{{packageId}}\", \"type\": \"PublicPackage\" } }\n      },\n      \"attributes\": {\n        \"StartDate\": \"{{packageStartDate}}\",\n        \"Quantity\": 1,\n        \"EndDate\": \"{{packageEndDate}}\"\n      },\n      \"id\": \"-1\",\n      \"type\": \"BookingPackage\"\n    }\n  ]\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}?include=bookingPackages,paymentTerm,invoices,contact"
-          }
-        },
-        {
-          "name": "Update Booking - Add Client",
+          "name": "019 Update Booking with contact",
           "request": {
             "method": "PATCH",
             "header": [
@@ -346,48 +585,57 @@
           }
         },
         {
-          "name": "Update Booking - PO Reference",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"data\": {\n    \"type\": \"booking\",\n    \"attributes\": {\n      \"poReference\": \"LT-Optimo-{{bookingId}}\"\n    },\n    \"relationships\": {},\n    \"id\": \"{{bookingId}}\"\n  }\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}"
-          }
-        },
-        {
-          "name": "Confirm Booking",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"data\": {\n    \"attributes\": { \"temporary\": false },\n    \"id\": \"{{bookingId}}\",\n    \"type\": \"booking\"\n  }\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}"
-          }
-        },
-        {
-          "name": "Create Invoice",
+          "name": "020 Booking Status List",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
-                  "if (body?.data?.id) pm.collectionVariables.set('invoiceId', body.data.id);"
-                ],
-                "type": "text/javascript"
+                  "const id = pm.response.json()?.data?.[0]?.id;",
+                  "pm.collectionVariables.set('confirmedStatusId', id ? String(id) : '60');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings/booking-statuses?filters.bookingStatusName=confirmed&page.number=1&page.size=10",
+            "description": "Saves the confirmed status id. Falls back to 60, same as bookingStatusList()."
+          }
+        },
+        {
+          "name": "021 Confirm Booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"id\": \"{{bookingId}}\",\n    \"type\": \"booking\",\n    \"attributes\": { \"temporary\": false },\n    \"relationships\": {\n      \"bookingStatus\": { \"data\": { \"id\": \"{{confirmedStatusId}}\", \"type\": \"bookingStatus\" } }\n    }\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}"
+          }
+        },
+        {
+          "name": "022 Create Invoice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let body = {};",
+                  "try { body = pm.response.json() || {}; } catch (e) { body = {}; }",
+                  "if (body?.data?.id) pm.collectionVariables.set('invoiceId', String(body.data.id));"
+                ]
               }
             }
           ],
@@ -403,36 +651,128 @@
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/invoices",
-            "description": "Set paymentTermDetailId from Get Booking Full Details response."
+            "description": "Uses paymentTermDetailId from Get Booking Full Details. A 400 that says invoices are already created is treated as success in k6."
           }
         },
         {
-          "name": "Booking Invoices",
+          "name": "023 Payment Select",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/invoices"
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/payments"
           }
         },
         {
-          "name": "Get Invoice By ID",
+          "name": "024 Payment Credit Card Types",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/invoices/{{invoiceId}}"
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/payments/credit-card-types"
           }
         },
         {
-          "name": "Generate Email",
+          "name": "025 Booking Invoices",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
-                  "if (body?.data?.id) pm.collectionVariables.set('emailId', body.data.id);"
-                ],
-                "type": "text/javascript"
+                  "const data = pm.response.json()?.data || [];",
+                  "const standard = data.find((item) => item?.type === 'standardInvoice');",
+                  "const first = data[0];",
+                  "const id = standard?.id || first?.id;",
+                  "if (id) pm.collectionVariables.set('invoiceId', String(id));",
+                  "const amount = first?.attributes?.totalAmount;",
+                  "if (amount != null) pm.collectionVariables.set('totalAmount', String(amount));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/invoices",
+            "description": "Prefers standardInvoice id, then the first invoice. Saves totalAmount for Create Payment."
+          }
+        },
+        {
+          "name": "026 Create Payment",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const timestamp = Date.now();",
+                  "const bookingId = pm.collectionVariables.get('bookingId') || '';",
+                  "pm.collectionVariables.set('transactionNumber', 'TXN' + timestamp);",
+                  "pm.collectionVariables.set('authorisationCode', String(100000 + Math.floor(Math.random() * 900000)));",
+                  "pm.collectionVariables.set('paymentDate', new Date().toISOString());",
+                  "pm.collectionVariables.set('paymentRef', bookingId ? ('ECOM_' + bookingId + '_' + timestamp) : ('ECOM_' + timestamp));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"relationships\": {\n      \"booking\": { \"data\": { \"id\": \"{{bookingId}}\", \"type\": \"booking\" } },\n      \"currency\": { \"data\": { \"id\": \"2\", \"type\": \"currency\" } },\n      \"invoice\": { \"data\": [{ \"id\": \"{{invoiceId}}\", \"type\": \"invoice\" }] }\n    },\n    \"attributes\": {\n      \"allocatedAmount\": \"{{totalAmount}}\",\n      \"paidAmount\": \"{{totalAmount}}\",\n      \"currencyRate\": 1,\n      \"creditCardTypeID\": \"{{creditCardTypeId}}\",\n      \"creditCardType\": \"{{creditCardType}}\",\n      \"transactionNumber\": \"{{transactionNumber}}\",\n      \"authorisationCode\": \"{{authorisationCode}}\",\n      \"paymentDate\": \"{{paymentDate}}\",\n      \"last4Digits\": \"{{last4Digits}}\",\n      \"paymentRef\": \"{{paymentRef}}\"\n    },\n    \"type\": \"creditCardReceipt\"\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{base_url}}/api/V4.1/payments"
+          }
+        },
+        {
+          "name": "027 Email Template",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const templates = pm.response.json()?.data || [];",
+                  "const doc = templates.find((t) => t?.attributes?.name === 'Contract Email Template - B2B');",
+                  "if (doc?.id) pm.collectionVariables.set('templateId', String(doc.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/documents/document-templates?filters.searchText=Email&filters.documentTypeID=7&page.number=1&page.size=1000",
+            "description": "Saves the id of Contract Email Template - B2B."
+          }
+        },
+        {
+          "name": "028 Generate Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.response.json()?.data?.id;",
+                  "if (id) pm.collectionVariables.set('emailId', String(id));"
+                ]
               }
             }
           ],
@@ -451,7 +791,7 @@
           }
         },
         {
-          "name": "Send Email",
+          "name": "029 Send Email",
           "request": {
             "method": "POST",
             "header": [
@@ -465,116 +805,51 @@
             },
             "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/emails/{{emailId}}/send"
           }
-        }
-      ]
-    },
-    {
-      "name": "Products",
-      "item": [
+        },
         {
-          "name": "Package Select",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const body = pm.response.json();",
-                  "const included = body?.included || [];",
-                  "const sess = included.find(x => String(x?.type || '').toLowerCase() === 'packagesession');",
-                  "if (sess?.attributes?.startTime) pm.collectionVariables.set('packageStartDate', sess.attributes.startTime);",
-                  "if (sess?.attributes?.endTime) pm.collectionVariables.set('packageEndDate', sess.attributes.endTime);"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "030 Get Invoice By ID",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/products/packages/{{packageId}}?include=PublicPackage.PackageSessions"
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/invoices/{{invoiceId}}"
           }
         }
       ]
     },
     {
-      "name": "Documents",
+      "name": "Not called by the current runner",
+      "description": "Defined in ECOM/endpoints but not invoked from ECOM/script.js.",
       "item": [
         {
-          "name": "Email Template List",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const body = pm.response.json();",
-                  "const templates = body?.data || [];",
-                  "const doc = templates.find(t => t?.attributes?.name === 'Contract Email Template - B2B');",
-                  "if (doc?.id) pm.collectionVariables.set('templateId', doc.id);"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Add Package",
           "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{base_url}}/api/V4.1/documents/document-templates?filters.searchText=Email&filters.documentTypeID=7&page.number=1&page.size=1000",
-              "host": ["{{base_url}}"],
-              "path": ["api", "V4.1", "documents", "document-templates"],
-              "query": [
-                { "key": "filters.searchText", "value": "Email" },
-                { "key": "filters.documentTypeID", "value": "7" },
-                { "key": "page.number", "value": "1" },
-                { "key": "page.size", "value": "1000" }
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Payments",
-      "item": [
-        {
-          "name": "Credit Card Types",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/payments/credit-card-types"
-          }
-        },
-        {
-          "name": "Payment Select",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/payments"
-          }
-        },
-        {
-          "name": "Payment Schedule",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/payment-schedule"
-          }
-        },
-        {
-          "name": "Create Payment",
-          "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Accept", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"data\": {\n    \"relationships\": {\n      \"booking\": { \"data\": { \"id\": \"{{bookingId}}\", \"type\": \"booking\" } },\n      \"currency\": { \"data\": { \"id\": \"2\", \"type\": \"currency\" } },\n      \"invoice\": { \"data\": [{ \"id\": \"{{invoiceId}}\", \"type\": \"invoice\" }] }\n    },\n    \"attributes\": {\n      \"allocatedAmount\": \"100.00\",\n      \"paidAmount\": \"100.00\",\n      \"currencyRate\": 1,\n      \"creditCardTypeID\": \"2\",\n      \"creditCardType\": \"Mastercard\",\n      \"transactionNumber\": \"TXN123456789\",\n      \"authorisationCode\": \"123456\",\n      \"paymentDate\": \"2026-05-21T12:00:00.000Z\",\n      \"last4Digits\": \"1111\",\n      \"paymentRef\": \"ECOM_{{bookingId}}_test\"\n    },\n    \"type\": \"creditCardReceipt\"\n  }\n}",
+              "raw": "{\n  \"data\": {\n    \"relationships\": {\n      \"bookingPackages\": { \"data\": [{ \"id\": \"-1\", \"type\": \"BookingPackage\" }] }\n    },\n    \"id\": \"{{bookingId}}\",\n    \"type\": \"booking\"\n  },\n  \"included\": [\n    {\n      \"relationships\": {\n        \"Package\": { \"data\": { \"id\": \"{{packageId}}\", \"type\": \"PublicPackage\" } }\n      },\n      \"attributes\": {\n        \"StartDate\": \"{{packageStartDate}}\",\n        \"Quantity\": 1,\n        \"EndDate\": \"{{packageEndDate}}\"\n      },\n      \"id\": \"-1\",\n      \"type\": \"BookingPackage\"\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
-            "url": "{{base_url}}/api/V4.1/payments",
-            "description": "Set allocatedAmount/paidAmount to match invoice total."
+            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}?include=bookingPackages,paymentTerm,invoices,contact",
+            "description": "addPackage() in booking.js. The live flow creates the package inside Create Booking instead."
+          }
+        },
+        {
+          "name": "Payment Schedule",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/V4.1/bookings/{{bookingId}}/payment-schedule",
+            "description": "paymentSchedule() in payment.js. Not called from script.js."
           }
         }
       ]

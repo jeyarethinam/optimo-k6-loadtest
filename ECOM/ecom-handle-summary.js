@@ -70,6 +70,11 @@ function formatDateTime(d) {
   return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
 }
 
+function formatDateTimeUtc(d) {
+  const dt = d instanceof Date ? d : new Date(d);
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())} ${pad2(dt.getUTCHours())}:${pad2(dt.getUTCMinutes())}:${pad2(dt.getUTCSeconds())} UTC`;
+}
+
 function formatRunId(d) {
   const dt = d instanceof Date ? d : new Date(d);
   return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}_${pad2(dt.getHours())}${pad2(dt.getMinutes())}${pad2(dt.getSeconds())}`;
@@ -699,6 +704,8 @@ export function buildEcomReport(data, opts) {
         <div class="meta-item"><b>Report Type:</b> ${reportKind} Test</div>
         <div class="meta-item"><b>Test Start:</b> ${escapeHtml(formatDateTime(testStart))}</div>
         <div class="meta-item"><b>Test End:</b> ${escapeHtml(formatDateTime(testEnd))}</div>
+        <div class="meta-item"><b>Test Start (UTC):</b> ${escapeHtml(formatDateTimeUtc(testStart))}</div>
+        <div class="meta-item"><b>Test End (UTC):</b> ${escapeHtml(formatDateTimeUtc(testEnd))}</div>
         <div class="meta-item"><b>Duration:</b> ${escapeHtml(formatDuration(testDurationMs))}</div>
         <div class="meta-item"><b>Max VUs / Iterations:</b> ${vusMax || "—"} / ${iterations}</div>
       </div>
